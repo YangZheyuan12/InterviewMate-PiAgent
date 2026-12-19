@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.vite/
+coverage/
+apps/server/src/generated/prisma/
+prisma/*.db
+prisma/*.db-journal
+data/uploads/
+*.local
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db

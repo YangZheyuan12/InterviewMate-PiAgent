@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+overrides:
+  cross-spawn: 7.1.1
+  effect: 3.22.1
+  minimatch: 11.0.7
+
+allowBuilds:
+  '@google/genai': false
+  '@prisma/engines': true
+  better-sqlite3: true
+  esbuild: true
+  prisma: true
+  protobufjs: false

@@ -1,0 +1,343 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../apps/server/src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id             String           @id @default(cuid())
+  email          String           @unique
+  displayName    String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  resumes        Resume[]
+  jobs           Job[]
+  skills         CandidateSkill[]
+  agentSessions  AgentSession[]
+  interviews     Interview[]
+  documents      Document[]
+  knowledgeNodes KnowledgeNode[]
+  knowledgeGaps  KnowledgeGap[]
+  studyPlans     StudyPlan[]
+
+  @@index([createdAt])
+}
+
+model Resume {
+  id               String      @id @default(cuid())
+  userId           String
+  title            String
+  originalFileName String
+  mimeType         String      @default("application/pdf")
+  storagePath      String?
+  contentHash      String?
+  rawText          String?
+  parsedData       Json?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interviews       Interview[]
+
+  @@index([userId, createdAt])
+  @@index([userId, contentHash])
+}
+
+model Job {
+  id          String      @id @default(cuid())
+  userId      String
+  title       String
+  company     String?
+  direction   String
+  description String
+  parsedData  Json?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interviews  Interview[]
+
+  @@index([userId, createdAt])
+  @@index([userId, direction])
+}
+
+model CandidateSkill {
+  id             String   @id @default(cuid())
+  userId         String
+  name           String
+  normalizedName String
+  category       String?
+  status         String   @default("UNVERIFIED")
+  confidence     Float?
+  source         String?
+  evidence       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, normalizedName])
+  @@index([userId, status])
+}
+
+model AgentSession {
+  id           String     @id @default(cuid())
+  userId       String
+  piSessionId  String     @unique
+  status       String     @default("ACTIVE")
+  startedAt    DateTime   @default(now())
+  lastActiveAt DateTime   @default(now())
+  endedAt      DateTime?
+  metadata     Json?
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interview    Interview?
+
+  @@index([userId, startedAt])
+  @@index([userId, status])
+}
+
+model Interview {
+  id                String          @id @default(cuid())
+  userId            String
+  resumeId          String?
+  jobId             String?
+  agentSessionId    String?         @unique
+  title             String?
+  direction         String
+  mode              String
+  status            String          @default("PENDING")
+  config            Json?
+  currentTurnNumber Int             @default(0)
+  version           Int             @default(0)
+  startedAt         DateTime?
+  completedAt       DateTime?
+  cancelledAt       DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume            Resume?         @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  job               Job?            @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  agentSession      AgentSession?   @relation(fields: [agentSessionId], references: [id], onDelete: SetNull)
+  turns             InterviewTurn[]
+  events            InterviewEvent[]
+  knowledgeGaps     KnowledgeGap[]
+  studyPlan         StudyPlan?
+
+  @@index([userId, createdAt])
+  @@index([userId, status])
+  @@index([status, updatedAt])
+}
+
+model InterviewEvent {
+  id          Int       @id @default(autoincrement())
+  interviewId String
+  type        String
+  payload     Json
+  createdAt   DateTime  @default(now())
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  @@index([interviewId, id])
+  @@index([interviewId, type])
+}
+
+model InterviewTurn {
+  id            String      @id @default(cuid())
+  interviewId   String
+  turnNumber    Int
+  status        String      @default("PENDING")
+  questionType  String?
+  knowledgeArea String?
+  question      String?
+  answer        String?
+  metadata      Json?
+  askedAt       DateTime?
+  answeredAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  interview     Interview   @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  evaluation    Evaluation?
+  knowledgeGaps KnowledgeGap[]
+
+  @@unique([interviewId, turnNumber])
+  @@index([interviewId, status])
+}
+
+model Evaluation {
+  id               String        @id @default(cuid())
+  interviewTurnId  String        @unique
+  correctness      Float
+  completeness     Float
+  depth            Float
+  expression       Float
+  missingPoints    Json
+  misconceptions   Json
+  expressionIssues Json?
+  nextAction       String
+  nextQuestion     String?
+  rawAnalysis      Json?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  interviewTurn    InterviewTurn @relation(fields: [interviewTurnId], references: [id], onDelete: Cascade)
+
+  @@index([nextAction])
+}
+
+model Document {
+  id               String          @id @default(cuid())
+  userId           String
+  name             String
+  originalFileName String
+  mimeType         String
+  contentHash      String
+  rawText          String
+  pageCount        Int?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks           DocumentChunk[]
+
+  @@index([userId, createdAt])
+  @@index([userId, contentHash])
+}
+
+model DocumentChunk {
+  id             String   @id @default(cuid())
+  documentId     String
+  ordinal        Int
+  sectionTitle   String?
+  sourceLocation String
+  content        String
+  createdAt      DateTime @default(now())
+  document       Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, ordinal])
+  @@index([documentId, sectionTitle])
+}
+
+model KnowledgeNode {
+  id             String              @id @default(cuid())
+  userId         String
+  name           String
+  normalizedName String
+  category       String?
+  description    String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outgoing       KnowledgeRelation[] @relation("KnowledgeRelationSource")
+  incoming       KnowledgeRelation[] @relation("KnowledgeRelationTarget")
+  gapLinks       KnowledgeGapNode[]
+  studyTasks     StudyTask[]
+
+  @@unique([userId, normalizedName])
+  @@index([userId, category])
+}
+
+model KnowledgeRelation {
+  id           String        @id @default(cuid())
+  sourceNodeId String
+  targetNodeId String
+  relationType String
+  weight       Float         @default(1)
+  metadata     Json?
+  createdAt    DateTime      @default(now())
+  source       KnowledgeNode @relation("KnowledgeRelationSource", fields: [sourceNodeId], references: [id], onDelete: Cascade)
+  target       KnowledgeNode @relation("KnowledgeRelationTarget", fields: [targetNodeId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceNodeId, targetNodeId, relationType])
+  @@index([targetNodeId, relationType])
+}
+
+model KnowledgeGap {
+  id              String             @id @default(cuid())
+  userId          String
+  interviewId     String
+  interviewTurnId String
+  type            String
+  title           String
+  summary         String
+  evidence        String
+  severity        String
+  status          String             @default("OPEN")
+  resolvedAt      DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interview       Interview          @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  interviewTurn   InterviewTurn      @relation(fields: [interviewTurnId], references: [id], onDelete: Cascade)
+  nodes           KnowledgeGapNode[]
+  studyTaskLinks  StudyTaskGap[]
+
+  @@index([userId, status, createdAt])
+  @@index([interviewId, createdAt])
+  @@index([interviewTurnId, type])
+}
+
+model KnowledgeGapNode {
+  knowledgeGapId  String
+  knowledgeNodeId String
+  relevance       Float         @default(1)
+  createdAt       DateTime      @default(now())
+  knowledgeGap    KnowledgeGap  @relation(fields: [knowledgeGapId], references: [id], onDelete: Cascade)
+  knowledgeNode   KnowledgeNode @relation(fields: [knowledgeNodeId], references: [id], onDelete: Cascade)
+
+  @@id([knowledgeGapId, knowledgeNodeId])
+  @@index([knowledgeNodeId, knowledgeGapId])
+}
+
+model StudyPlan {
+  id                String      @id @default(cuid())
+  userId            String
+  sourceInterviewId String      @unique
+  piSessionId       String?
+  title             String
+  summary           String
+  status            String      @default("ACTIVE")
+  durationDays      Int
+  completedAt       DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceInterview   Interview   @relation(fields: [sourceInterviewId], references: [id], onDelete: Cascade)
+  tasks             StudyTask[]
+
+  @@index([userId, status, createdAt])
+}
+
+model StudyTask {
+  id              String        @id @default(cuid())
+  studyPlanId     String
+  knowledgeNodeId String
+  dayNumber       Int
+  position        Int
+  priority        String
+  title           String
+  description     String
+  estimatedMinutes Int
+  resources       Json
+  retestQuestion  String
+  status          String        @default("TODO")
+  retestScore     Float?
+  completedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  studyPlan       StudyPlan     @relation(fields: [studyPlanId], references: [id], onDelete: Cascade)
+  knowledgeNode   KnowledgeNode @relation(fields: [knowledgeNodeId], references: [id], onDelete: Restrict)
+  gapLinks        StudyTaskGap[]
+
+  @@unique([studyPlanId, dayNumber, position])
+  @@index([studyPlanId, status, dayNumber])
+  @@index([knowledgeNodeId, status])
+}
+
+model StudyTaskGap {
+  studyTaskId   String
+  knowledgeGapId String
+  createdAt     DateTime     @default(now())
+  studyTask     StudyTask    @relation(fields: [studyTaskId], references: [id], onDelete: Cascade)
+  knowledgeGap  KnowledgeGap @relation(fields: [knowledgeGapId], references: [id], onDelete: Cascade)
+
+  @@id([studyTaskId, knowledgeGapId])
+  @@index([knowledgeGapId, studyTaskId])
+}

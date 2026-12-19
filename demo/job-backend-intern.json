@@ -1,0 +1,6 @@
+{
+  "title": "Backend Platform Intern",
+  "company": "InterviewMate Demo Labs",
+  "direction": "BACKEND_INTERN",
+  "description": "Build and maintain TypeScript and Node.js HTTP services. Work with Fastify, relational databases, SQL query optimization, caching, asynchronous task processing, API observability, and automated testing. Candidates should understand the Node.js event loop, Promise microtasks, transaction isolation, indexes, idempotent API design, structured error handling, and basic system design. Experience with SQLite or PostgreSQL, Prisma, SSE, and AI Agent tool calling is preferred."
+}

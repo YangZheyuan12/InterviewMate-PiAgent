@@ -1,0 +1,22 @@
+{
+  "name": "interview-mate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-powered Technical Interview Training Agent",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"@interview-mate/*\" dev",
+    "dev:web": "pnpm --filter @interview-mate/web dev",
+    "dev:server": "pnpm --filter @interview-mate/server dev",
+    "db:generate": "pnpm --filter @interview-mate/server prisma:generate",
+    "db:migrate": "pnpm --filter @interview-mate/server prisma:migrate:deploy",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "verify": "pnpm typecheck && pnpm test && pnpm build"
+  }
+}
